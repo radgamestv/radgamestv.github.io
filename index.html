@@ -283,8 +283,8 @@
       </div>
       <div class="panel">
         <span class="ch-label">CH</span>
-        <button class="ch-btn" id="up" aria-label="Next game">▲</button>
-        <button class="ch-btn" id="down" aria-label="Previous game">▼</button>
+        <button class="ch-btn" id="up" aria-label="Previous game">▲</button>
+        <button class="ch-btn" id="down" aria-label="Next game">▼</button>
         <div class="grille" aria-hidden="true"></div>
       </div>
     </div>
@@ -548,8 +548,8 @@ function leftGame(frame) {
   catch (e) { return false; }
 }
 
-$("up").addEventListener("click", () => tune(current + 1));
-$("down").addEventListener("click", () => tune(current - 1));
+$("up").addEventListener("click", () => tune(current - 1));    // ▲ goes back a channel
+$("down").addEventListener("click", () => tune(current + 1));  // ▼ goes to the next channel, in order (same as the channel guide)
 document.addEventListener("keydown", (e) => {
   if (e.target.closest("input, textarea")) return;
   if (document.querySelector(".screen.playing, .theater.open")) return;
