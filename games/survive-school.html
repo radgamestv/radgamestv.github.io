@@ -71,6 +71,10 @@
   .tiers .tier span { color:#777; }
   .tiers .tier.me { border-color:#ffd23f; background:#3a2f0a; color:#fff; }
   .tiers .tier.me span { color:#ffd23f; }
+  .homebtns { max-width:560px; margin-left:auto; margin-right:auto; display:flex; gap:12px; justify-content:center; margin-top:14px; flex-wrap:wrap; }
+  .homebtns .big:not(.start) { background:#26263a; color:#fff6dc; }
+  .hometag { text-align:center; color:#ffd23f; font-size:10px; margin:14px 0 4px; }
+  .homecred { text-align:center; color:#777; font-size:8px; }
   .creategrid { display:grid; grid-template-columns: 180px 1fr; gap:20px; align-items:start; text-align:left; margin:10px 0 20px; }
   .creategrid canvas { width:180px; border:4px solid #000; background:#d9d4c4; }
   .creategrid label { display:block; font-size:10px; color:#9fd3ff; margin:10px 0 6px; }
@@ -110,6 +114,16 @@
 </style>
 </head>
 <body>
+
+<div class="game" id="home" hidden>
+  <canvas id="homeC" width="320" height="180" style="cursor:pointer"></canvas>
+  <div class="homebtns">
+    <button class="big start" id="homePlay">▶ PLAY</button>
+    <button class="big" id="homeHow">HOW IT WORKS</button>
+  </div>
+  <p class="hometag">Cause trouble. Don't get caught. Become a LEGEND.</p>
+  <p class="homecred">A game by RAD · radgamestv.github.io</p>
+</div>
 
 <div class="game" id="intro" hidden>
   <div class="card" style="margin:20px auto;max-width:720px">
@@ -6281,7 +6295,7 @@ function start() {
 $("startBtn").onclick = start;
 $("againBtn").onclick = () => {
   if (G.ending === "principal") { goDetention({ mode: "results", day: "drama" }); return; }
-  SAVE.cool = 0; SAVE.trouble = 0; goToClass("intro");      // the whole game is done: start over
+  SAVE.cool = 0; SAVE.trouble = 0; goToClass("home");      // the whole game is done: start over
 };
 window["G_drama"] = () => G;   // for testing
 CLASSES["drama"] = {
@@ -7377,11 +7391,149 @@ function loop(ts) { if (!root.hidden) drawPreview(ts / 1000); requestAnimationFr
 </script>
 
 <script>
+/* ====================== HOMEPAGE (title screen) ====================== */
+(function () {
+const root = document.getElementById("home");
+const cv = root.querySelector("#homeC"), ctx = cv.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+const FONT = '"Press Start 2P", monospace';
+const r = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+let t = 0, running = false, last = 0;
+const clouds = [{ x: 20, y: 18, s: 6 }, { x: 140, y: 30, s: 4 }, { x: 250, y: 12, s: 8 }];
+const kidColors = ["#3a7bd5", "#3fb34f", "#9b59b6", "#f5a623", "#1fb5ad", "#ff7eb6", "#e04040"];
+const kids = Array.from({ length: 7 }, (_, i) => ({ x: i * 50 + Math.random() * 30, y: 150 + (i % 3) * 7, v: (i % 2 ? 1 : -1) * (10 + Math.random() * 10), c: kidColors[i], ph: Math.random() * 6 }));
+let plane = { x: -20, y: 70, on: false, wait: 2 };
+let bus = { x: -90 };
+const sparkles = Array.from({ length: 14 }, () => ({ x: 70 + Math.random() * 150, y: Math.random() * 54, p: Math.random() * 6 }));
+
+function drawSky() {
+  const bands = ["#5ec3ff", "#6fcbff", "#82d3ff", "#96dbff", "#abe3ff", "#c3ecff", "#d6f3ff"];
+  bands.forEach((c, i) => r(0, i * 18, 320, 18, c));
+  // sun
+  r(18, 14, 22, 22, "#ffd23f"); r(22, 10, 14, 30, "#ffd23f"); r(14, 18, 30, 14, "#ffd23f"); r(24, 18, 4, 4, "#fff6a0");
+  // clouds
+  clouds.forEach(c => {
+    c.x += c.s * 0.016; if (c.x > 340) c.x = -60;
+    r(c.x, c.y, 36, 8, "#fff"); r(c.x + 6, c.y - 5, 20, 6, "#fff"); r(c.x + 4, c.y + 8, 30, 3, "#dff3ff");
+  });
+}
+function drawSchool() {
+  // grass + sidewalk
+  r(0, 120, 320, 60, "#4caf50"); r(0, 120, 320, 3, "#6fd36f");
+  r(0, 142, 320, 30, "#c9c1ad"); r(0, 142, 320, 2, "#e5dfcf");
+  for (let x = 0; x < 320; x += 20) r(x, 142, 1, 30, "#aaa08a");
+  r(0, 172, 320, 8, "#555"); // road edge
+  // main building
+  r(60, 58, 200, 64, "#c0533a");
+  for (let y = 62; y < 120; y += 6) for (let x = 60 + ((y / 6) % 2) * 6; x < 260; x += 12) r(x, y, 11, 1, "#a8442e");
+  r(56, 54, 208, 6, "#8b3424"); // roof edge
+  // tower
+  r(226, 22, 44, 36, "#c0533a"); r(222, 18, 52, 6, "#8b3424");
+  r(238, 6, 20, 14, "#8b3424"); r(246, 0, 4, 8, "#555");
+  // clock
+  r(236, 28, 24, 24, "#fff6dc"); r(238, 30, 20, 20, "#fff");
+  const a = t * 0.6, b = t * 0.05;
+  ctx.strokeStyle = "#1b1b2a"; ctx.lineWidth = 2; ctx.beginPath();
+  ctx.moveTo(248, 40); ctx.lineTo(248 + Math.sin(a) * 8, 40 - Math.cos(a) * 8);
+  ctx.moveTo(248, 40); ctx.lineTo(248 + Math.sin(b) * 5, 40 - Math.cos(b) * 5); ctx.stroke();
+  // windows (some kids inside!)
+  for (let row = 0; row < 2; row++) for (let i = 0; i < 6; i++) {
+    const wx = 72 + i * 32 + (i > 2 ? 16 : 0), wy = 66 + row * 24;
+    if (i === 2 && row === 1) continue;
+    r(wx, wy, 20, 16, "#1b1b2a"); r(wx + 1, wy + 1, 18, 14, "#8fd4ff"); r(wx + 9, wy + 1, 2, 14, "#1b1b2a"); r(wx + 1, wy + 7, 18, 2, "#1b1b2a");
+    // little heads peeking, bobbing
+    if ((i + row) % 2 === 0) { const bob = Math.round(Math.sin(t * 3 + i + row) * 1); r(wx + 3, wy + 9 + bob, 5, 5, "#f1c27d"); r(wx + 3, wy + 8 + bob, 5, 2, "#3b2a1a"); }
+    // flying paper ball in one window
+  }
+  // door
+  r(146, 92, 28, 30, "#5a3a22"); r(148, 94, 11, 28, "#7a4e2e"); r(161, 94, 11, 28, "#7a4e2e"); r(157, 106, 2, 3, "#ffd23f"); r(161, 106, 2, 3, "#ffd23f");
+  r(140, 86, 40, 6, "#8b3424");
+  // flag pole
+  r(36, 60, 2, 62, "#ddd"); const w = Math.round(Math.sin(t * 5) * 1);
+  r(38, 60 + w, 16, 4, "#e04040"); r(38, 64 + w, 16, 4, "#fff"); r(38, 68 + w, 16, 3, "#3a7bd5");
+}
+function drawBus() {
+  bus.x += 30 * 0.016; if (bus.x > 360) bus.x = -260;
+  const x = bus.x, y = 156;
+  r(x, y, 70, 18, "#ffc300"); r(x, y + 14, 70, 2, "#c79600"); r(x + 62, y + 4, 10, 12, "#ffc300");
+  for (let i = 0; i < 5; i++) r(x + 4 + i * 11, y + 3, 8, 6, "#8fd4ff");
+  r(x + 64, y + 5, 6, 5, "#8fd4ff");
+  r(x + 10, y + 16, 9, 6, "#222"); r(x + 50, y + 16, 9, 6, "#222"); r(x + 13, y + 18, 3, 2, "#999"); r(x + 53, y + 18, 3, 2, "#999");
+  ctx.font = `4px ${FONT}`; ctx.fillStyle = "#1b1b2a"; ctx.fillText("SCHOOL BUS", x + 6, y + 13);
+}
+function drawKid(k) {
+  k.x += k.v * 0.016; if (k.x > 330) k.x = -10; if (k.x < -10) k.x = 330;
+  const step = Math.floor((t * 8 + k.ph) % 2), x = k.x, y = k.y;
+  r(x, y, 6, 6, "#f1c27d"); r(x, y, 6, 2, "#3b2a1a");
+  r(x - 1, y + 6, 8, 7, k.c);
+  r(x + (step ? 0 : 1), y + 13, 2, 4, "#2b2b44"); r(x + (step ? 4 : 3), y + 13, 2, 4, "#2b2b44");
+  r(k.v > 0 ? x - 3 : x + 7, y + 7, 3, 5, "#6b4a2b"); // backpack
+}
+function drawPlane() {
+  if (!plane.on) { plane.wait -= 0.016; if (plane.wait <= 0) { plane.on = true; plane.x = -20; plane.y = 60 + Math.random() * 30; } return; }
+  plane.x += 70 * 0.016; plane.y += Math.sin(t * 3) * 0.3;
+  const x = plane.x, y = plane.y;
+  r(x, y, 12, 2, "#fff"); r(x + 2, y - 2, 8, 2, "#eee"); r(x + 4, y + 2, 6, 2, "#ccc");
+  if (plane.x > 340) { plane.on = false; plane.wait = 3 + Math.random() * 3; }
+}
+function drawLogo() {
+  const bounce = Math.round(Math.sin(t * 2.5) * 2);
+  // banner behind logo
+  ctx.textAlign = "center";
+  const words = [["SURVIVE", 16, 92], ["SCHOOL!", 16, 112]];
+  ctx.font = `20px ${FONT}`;
+  const big = (txt, y, tilt) => {
+    ctx.save(); ctx.translate(160, y + bounce); ctx.rotate(tilt);
+    ctx.fillStyle = "#1b1b2a"; for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 3; dy++) ctx.fillText(txt, dx, dy);
+    ctx.fillStyle = "#e04040"; ctx.fillText(txt, 0, 2);
+    ctx.fillStyle = "#ffd23f"; ctx.fillText(txt, 0, 0);
+    ctx.restore();
+  };
+  big("SURVIVE", 24, -0.04);
+  big("SCHOOL!", 46, 0.03);
+  // stars
+  sparkles.forEach(s => { s.p += 0.1; if (Math.sin(s.p) > 0.85) { r(s.x, s.y, 1, 3, "#fff"); r(s.x - 1, s.y + 1, 3, 1, "#fff"); } });
+  // press start
+  if (Math.floor(t * 2) % 2 === 0) {
+    ctx.font = `8px ${FONT}`;
+    ctx.fillStyle = "#1b1b2a"; ctx.fillText("CLICK TO START", 161, 137);
+    ctx.fillStyle = "#fff"; ctx.fillText("CLICK TO START", 160, 136);
+  }
+  ctx.textAlign = "left";
+}
+function frame(now) {
+  if (!running) return;
+  const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; t += dt;
+  drawSky(); drawSchool(); drawPlane();
+  kids.forEach(drawKid); drawBus(); drawLogo();
+  requestAnimationFrame(frame);
+}
+let actx;
+function jingle() {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    [523, 659, 784, 1047].forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = "square"; o.frequency.value = f; g.gain.value = 0.06;
+      o.connect(g); g.connect(actx.destination);
+      const s = actx.currentTime + i * 0.09; o.start(s); g.gain.setValueAtTime(0.06, s); g.gain.exponentialRampToValueAtTime(0.001, s + 0.15); o.stop(s + 0.16);
+    });
+  } catch (e) {}
+}
+function go() { jingle(); running = false; setTimeout(() => goToClass("intro"), 250); }
+cv.onclick = go;
+root.querySelector("#homePlay").onclick = go;
+root.querySelector("#homeHow").onclick = go;
+document.addEventListener("keydown", e => { if (!root.hidden && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); go(); } });
+CLASSES["home"] = { show() { running = true; last = performance.now(); (document.fonts ? document.fonts.load(`8px ${FONT}`).catch(() => {}) : Promise.resolve()).finally(() => requestAnimationFrame(frame)); } };
+})();
+</script>
+<script>
 CLASSES["intro"] = { show() {} };
 document.getElementById("introGo").onclick = () => goToClass("create");
 </script>
 <script>
-goToClass("intro");
+goToClass("home");
 </script>
 </body>
 </html>
